@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ABACUS FOR AMRUTHA AND ARYA</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #201711;
+      --muted: #6c625b;
+      --paper: #f7f3ec;
+      --panel: #fffaf1;
+      --line: #d8c8b4;
+      --wood-a: #7b431f;
+      --wood-b: #b06a32;
+      --wood-c: #5d2f17;
+      --accent: #216869;
+      --good: #167a45;
+      --bad: #b13a32;
+      --warn: #9a6a15;
+      --shadow: 0 18px 45px rgba(61, 38, 20, .18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 18% 10%, rgba(249, 229, 190, .58), transparent 27rem),
+        linear-gradient(135deg, #f1efe7 0%, #e7f0ed 48%, #efe8dc 100%);
+      color: var(--ink);
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1420px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: clamp(16px, 3vw, 34px) 0;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 4.6vw, 4.5rem);
+      line-height: .95;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 56rem;
+      font-size: clamp(.98rem, 1.6vw, 1.1rem);
+    }
+
+    .mode-card {
+      display: grid;
+      gap: 8px;
+      min-width: 250px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 250, 241, .78);
+      box-shadow: 0 8px 25px rgba(62, 41, 23, .10);
+    }
+
+    .mode-row,
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #efe4d4;
+    }
+
+    .segmented button,
+    .toggle-button {
+      min-height: 36px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease, transform .18s ease;
+    }
+
+    .segmented button[aria-pressed="true"],
+    .toggle-button[aria-pressed="true"] {
+      background: #fffaf1;
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(80, 51, 26, .14);
+    }
+
+    .segmented button:active,
+    .toggle-button:active,
+    .action:active {
+      transform: translateY(1px);
+    }
+
+    .layout {
+      display: grid;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .board-shell {
+      position: relative;
+      min-width: 0;
+      padding: clamp(10px, 1.8vw, 18px);
+      border: 1px solid rgba(96, 58, 26, .4);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.13), transparent 14%, rgba(0,0,0,.07) 49%, transparent 68%, rgba(255,255,255,.12)),
+        repeating-linear-gradient(90deg, var(--wood-a), var(--wood-a) 12px, var(--wood-b) 31px, var(--wood-c) 48px);
+      box-shadow: var(--shadow), inset 0 1px rgba(255,255,255,.25), inset 0 -4px rgba(0,0,0,.14);
+      overflow-x: auto;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      min-width: 980px;
+      aspect-ratio: 2.45 / 1;
+      min-height: 380px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ead8bd;
+      box-shadow: inset 0 0 0 1px rgba(60, 35, 17, .32);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .celebration {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .spark {
+      position: absolute;
+      width: 7px;
+      height: 18px;
+      border-radius: 999px;
+      opacity: 0;
+      animation: spark .9s ease-out forwards;
+    }
+
+    @keyframes spark {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(0deg); }
+      14% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1) rotate(220deg); }
+    }
+
+    .panel {
+      display: grid;
+      grid-template-columns: minmax(240px, 1.35fr) minmax(250px, 1fr) minmax(220px, .8fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .practice,
+    .stats,
+    .controls,
+    .leaderboard {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 250, 241, .86);
+      box-shadow: 0 10px 30px rgba(62, 41, 23, .10);
+    }
+
+    .practice {
+      padding: 16px;
+    }
+
+    .target-row {
+      display: grid;
+      grid-template-columns: minmax(140px, 1fr) minmax(120px, .55fr) minmax(120px, .55fr);
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .label {
+      display: block;
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: .76rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .target {
+      min-height: 58px;
+      padding: 7px 12px 9px;
+      border: 1px solid #d7bf9f;
+      border-radius: 8px;
+      background: #fffdf7;
+      line-height: 1;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      overflow-wrap: anywhere;
+      font-size: clamp(1.35rem, 3.3vw, 3.2rem);
+    }
+
+    .answer {
+      color: var(--accent);
+      font-size: .94rem;
+      font-weight: 700;
+      min-height: 24px;
+      overflow-wrap: anywhere;
+    }
+
+    .difficulty {
+      display: grid;
+      gap: 6px;
+    }
+
+    select {
+      min-height: 42px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      color: var(--ink);
+      background: #fffdf7;
+    }
+
+    .message {
+      min-height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      font-size: 1.18rem;
+      font-weight: 800;
+      background: rgba(232, 224, 211, .54);
+      color: var(--muted);
+      transition: background .2s ease, color .2s ease, transform .2s ease;
+    }
+
+    .message.good {
+      color: var(--good);
+      background: rgba(22, 122, 69, .12);
+      transform: scale(1.015);
+    }
+
+    .message.bad {
+      color: var(--bad);
+      background: rgba(177, 58, 50, .11);
+    }
+
+    .controls {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action {
+      min-height: 44px;
+      border: 1px solid rgba(33, 104, 105, .35);
+      border-radius: 8px;
+      background: #f8fcfa;
+      color: #13494a;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .action:hover {
+      background: #eff8f5;
+      box-shadow: 0 5px 16px rgba(33, 104, 105, .13);
+    }
+
+    .action.primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .action.primary:hover {
+      background: #1b5a5b;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      overflow: hidden;
+      background: var(--line);
+    }
+
+    .stat {
+      padding: 12px;
+      background: rgba(255, 250, 241, .94);
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toggles {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 250, 241, .72);
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .leaderboard {
+      padding: 12px;
+    }
+
+    .leaderboard ol {
+      list-style: none;
+      margin: 8px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .leaderboard li {
+      display: grid;
+      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      min-height: 30px;
+      padding: 5px 8px;
+      border: 1px solid rgba(216, 200, 180, .8);
+      border-radius: 7px;
+      background: #fffdf7;
+      font-size: .9rem;
+    }
+
+    .player-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .player-row strong {
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .toggle-button {
+      min-width: 96px;
+      border: 1px solid var(--line);
+      background: #efe4d4;
+      font-weight: 800;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: .85rem;
+      line-height: 1.45;
+    }
+
+    .kbd {
+      display: inline-grid;
+      min-width: 1.5em;
+      min-height: 1.5em;
+      place-items: center;
+      border: 1px solid #cbb99e;
+      border-radius: 5px;
+      background: #fffaf1;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: .78em;
+    }
+
+    .name-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      padding: 16px;
+      background: rgba(32, 23, 17, .35);
+    }
+
+    .name-modal.open {
+      display: grid;
+    }
+
+    .name-dialog {
+      width: min(420px, 100%);
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .name-dialog h2 {
+      margin: 0 0 8px;
+      font-size: 1.3rem;
+    }
+
+    .name-dialog p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .name-dialog input {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: #fffdf7;
+      color: var(--ink);
+    }
+
+    .name-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .topbar,
+      .panel {
+        grid-template-columns: 1fr;
+      }
+
+      .mode-card {
+        min-width: 0;
+      }
+
+      .canvas-wrap {
+        min-width: 860px;
+        min-height: 330px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100vw - 16px, 1180px);
+      }
+
+      .canvas-wrap {
+        min-width: 760px;
+        min-height: 290px;
+        aspect-ratio: 2.2 / 1;
+      }
+
+      .controls,
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .target-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="topbar" aria-label="Soroban trainer header">
+      <div>
+        <h1>ABACUS FOR AMRUTHA & ARYA</h1>
+        <p class="subtitle">A Japanese abacus trainer with 4 active rods by default, optional rod extensions, and two inactive decimal rods ready for later.</p>
+      </div>
+      <div class="mode-card" aria-label="Mode selector">
+        <span class="label">Mode</span>
+        <div class="segmented">
+          <button id="studentMode" type="button" aria-pressed="true">Student</button>
+          <button id="teacherMode" type="button" aria-pressed="false">Teacher</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="panel" aria-label="Practice controls">
+        <section class="practice">
+          <div class="target-row">
+            <div>
+              <span class="label">Target</span>
+              <div class="target" id="targetDisplay">0000</div>
+            </div>
+            <div class="difficulty">
+              <label class="label" for="rodSelector">Rods</label>
+              <select id="rodSelector">
+                <option value="4" selected>4 rods</option>
+                <option value="8">8 rods</option>
+                <option value="11">11 rods</option>
+                <option value="14">14 rods</option>
+                <option value="17">17 rods</option>
+              </select>
+            </div>
+            <div class="difficulty">
+              <label class="label" for="difficulty">Difficulty</label>
+              <select id="difficulty"></select>
+            </div>
+          </div>
+          <div class="answer" id="answerDisplay"></div>
+          <div class="message" id="message" aria-live="polite">Ready</div>
+        </section>
+
+        <div class="side-stack">
+          <section class="controls" aria-label="Primary controls">
+            <button class="action" id="resetBtn" type="button" title="Shortcut: R">Reset</button>
+            <button class="action" id="randomBtn" type="button">Random</button>
+            <button class="action primary" id="checkBtn" type="button" title="Shortcut: C">Check</button>
+            <button class="action" id="newBtn" type="button" title="Shortcut: N">New Question</button>
+          </section>
+
+          <section class="stats" aria-label="Practice stats">
+            <div class="stat">
+              <span class="label">Correct</span>
+              <strong id="correctCount">0</strong>
+            </div>
+            <div class="stat">
+              <span class="label">Wrong</span>
+              <strong id="wrongCount">0</strong>
+            </div>
+            <div class="stat">
+              <span class="label">Moves</span>
+              <strong id="moveCount">0</strong>
+            </div>
+            <div class="stat">
+              <span class="label">Timer</span>
+              <strong id="timer">0:00</strong>
+            </div>
+          </section>
+        </div>
+
+        <div class="side-stack">
+          <section class="leaderboard" aria-label="High scores">
+            <div class="player-row"><span>Player</span><strong id="playerName">Guest</strong></div>
+            <span class="label">Top 5 Correct</span>
+            <ol id="leaderboardList"></ol>
+          </section>
+
+          <section class="toggles" aria-label="Display and sound controls">
+            <div class="toggle-row">
+              <span class="label">Numbers</span>
+              <button class="toggle-button" id="numbersToggle" type="button" aria-pressed="false">Show</button>
+            </div>
+            <div class="toggle-row">
+              <span class="label">Sound</span>
+              <button class="toggle-button" id="soundToggle" type="button" aria-pressed="true">On</button>
+            </div>
+            <p class="hint">Keys: <span class="kbd">←</span>/<span class="kbd">→</span> focus rod, <span class="kbd">↑</span> toggle upper bead, <span class="kbd">↓</span> move lower bead, <span class="kbd">R</span> reset, <span class="kbd">N</span> new, <span class="kbd">C</span> check.</p>
+          </section>
+        </div>
+      </aside>
+
+      <div class="board-shell">
+        <div class="canvas-wrap">
+          <canvas id="sorobanCanvas" aria-label="Interactive soroban"></canvas>
+          <div class="celebration" id="celebration"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="name-modal" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+    <form class="name-dialog" id="nameForm">
+      <h2 id="nameTitle">Who is practicing?</h2>
+      <p>Your name is used only in this browser for the local top 5 correct-answer list.</p>
+      <label class="label" for="nameInput">Name</label>
+      <input id="nameInput" maxlength="24" autocomplete="name" required>
+      <div class="name-actions">
+        <button class="action primary" type="submit">Start</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("sorobanCanvas");
+      const canvasWrap = canvas.closest(".canvas-wrap");
+      const ctx = canvas.getContext("2d");
+      const targetDisplay = document.getElementById("targetDisplay");
+      const answerDisplay = document.getElementById("answerDisplay");
+      const message = document.getElementById("message");
+      const difficulty = document.getElementById("difficulty");
+      const rodSelector = document.getElementById("rodSelector");
+      const resetBtn = document.getElementById("resetBtn");
+      const randomBtn = document.getElementById("randomBtn");
+      const checkBtn = document.getElementById("checkBtn");
+      const newBtn = document.getElementById("newBtn");
+      const numbersToggle = document.getElementById("numbersToggle");
+      const soundToggle = document.getElementById("soundToggle");
+      const studentMode = document.getElementById("studentMode");
+      const teacherMode = document.getElementById("teacherMode");
+      const correctCount = document.getElementById("correctCount");
+      const wrongCount = document.getElementById("wrongCount");
+      const moveCount = document.getElementById("moveCount");
+      const timer = document.getElementById("timer");
+      const celebration = document.getElementById("celebration");
+      const playerName = document.getElementById("playerName");
+      const leaderboardList = document.getElementById("leaderboardList");
+      const nameModal = document.getElementById("nameModal");
+      const nameForm = document.getElementById("nameForm");
+      const nameInput = document.getElementById("nameInput");
+
+      const decimalRods = 2;
+      const maxIntegerRods = 17;
+      const storageKeys = {
+        player: "sorobanV2Player",
+        leaderboard: "sorobanV2Leaderboard"
+      };
+      const state = {
+        activeIntegerRods: 4,
+        rodCount: 6,
+        rods: [],
+        renderRods: [],
+        targetDigits: [],
+        showNumbers: false,
+        teacherMode: false,
+        sound: true,
+        correct: 0,
+        wrong: 0,
+        moves: 0,
+        startTime: null,
+        elapsed: 0,
+        timerId: null,
+        feedback: [],
+        focusRod: 3,
+        animating: false,
+        animation: null,
+        player: "Guest",
+        leaderboard: [],
+        questionAnswered: false
+      };
+
+      let metrics = null;
+      let audioCtx = null;
+
+      function easeInOutCubic(t) {
+        return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+function blankRods() {
+    return Array.from(
+        { length: state.rodCount },
+        () => ({
+            upper:false,
+            lower:[false,false,false,false],
+            lowerCursor:0
+        })
+    );
+}
+
+      function digitsFromRods(rods = state.rods) {
+        return rods.slice(0, state.activeIntegerRods).map(rod => (rod.upper ? 5 : 0) + rod.lower.filter(v=>v).length);
+      }
+
+      function displayDigits(digits, trim = false) {
+        const text = digits.join("");
+        return trim ? text.replace(/^0+(?=\d)/, "") : text;
+      }
+
+      function visibleTargetDigits() {
+        const padded = Array(state.activeIntegerRods).fill(0);
+        const start = state.activeIntegerRods - state.targetDigits.length;
+        state.targetDigits.forEach((digit, index) => {
+          padded[start + index] = digit;
+        });
+        return padded;
+      }
+
+      function targetText() {
+        return displayDigits(visibleTargetDigits().slice(-Number(difficulty.value)));
+      }
+
+      function updateDisplays() {
+        targetDisplay.textContent = targetText();
+        const current = displayDigits(digitsFromRods(), true);
+        answerDisplay.textContent = state.teacherMode ? `Answer: ${targetText()} | Soroban: ${current}` : `Soroban: ${current}`;
+        correctCount.textContent = state.correct;
+        wrongCount.textContent = state.wrong;
+        moveCount.textContent = state.moves;
+        playerName.textContent = state.player;
+        numbersToggle.textContent = state.showNumbers ? "Hide" : "Show";
+        numbersToggle.setAttribute("aria-pressed", String(state.showNumbers));
+        soundToggle.textContent = state.sound ? "On" : "Mute";
+        soundToggle.setAttribute("aria-pressed", String(state.sound));
+        studentMode.setAttribute("aria-pressed", String(!state.teacherMode));
+        teacherMode.setAttribute("aria-pressed", String(state.teacherMode));
+      }
+
+      function formatTime(ms) {
+        const total = Math.floor(ms / 1000);
+        const minutes = Math.floor(total / 60);
+        const seconds = total % 60;
+        return `${minutes}:${String(seconds).padStart(2, "0")}`;
+      }
+
+      function updateTimer() {
+        const now = state.startTime ? performance.now() - state.startTime : state.elapsed;
+        timer.textContent = formatTime(now);
+      }
+
+      function startTimerIfNeeded() {
+        if (state.startTime) return;
+        state.startTime = performance.now();
+        state.timerId = window.setInterval(updateTimer, 250);
+      }
+
+      function resetTimer() {
+        if (state.timerId) {
+          window.clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        state.startTime = null;
+        state.elapsed = 0;
+        updateTimer();
+      }
+
+      function playClick() {
+        if (!state.sound) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(180 + Math.random() * 60, now);
+          gain.gain.setValueAtTime(.0001, now);
+          gain.gain.exponentialRampToValueAtTime(.11, now + .01);
+          gain.gain.exponentialRampToValueAtTime(.0001, now + .07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + .08);
+        } catch (error) {
+          state.sound = false;
+          updateDisplays();
+        }
+      }
+
+      function setMessage(text, type) {
+        message.textContent = text;
+        message.className = "message";
+        if (type) message.classList.add(type);
+      }
+
+      function loadProfile() {
+        try {
+          state.player = localStorage.getItem(storageKeys.player) || "";
+          state.leaderboard = JSON.parse(localStorage.getItem(storageKeys.leaderboard) || "[]");
+        } catch (error) {
+          state.player = "";
+          state.leaderboard = [];
+        }
+        if (!state.player) {
+          nameModal.classList.add("open");
+          window.setTimeout(() => nameInput.focus(), 50);
+        }
+        renderLeaderboard();
+      }
+
+      function saveLeaderboard() {
+        try {
+          localStorage.setItem(storageKeys.leaderboard, JSON.stringify(state.leaderboard));
+        } catch (error) {
+          // Local storage can be disabled; practice should still work.
+        }
+      }
+
+      function renderLeaderboard() {
+        const rows = state.leaderboard.slice(0, 5);
+        leaderboardList.innerHTML = "";
+        if (!rows.length) {
+          const empty = document.createElement("li");
+          empty.innerHTML = "<span>-</span><span>No scores yet</span><strong>0</strong>";
+          leaderboardList.appendChild(empty);
+          return;
+        }
+        rows.forEach((entry, index) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<span>${index + 1}</span><span></span><strong>${entry.correct}</strong>`;
+          li.children[1].textContent = entry.name;
+          leaderboardList.appendChild(li);
+        });
+      }
+
+      function recordCorrectAnswer() {
+        const name = state.player || "Guest";
+        const existing = state.leaderboard.find(entry => entry.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          existing.correct = Math.max(existing.correct, state.correct);
+        } else {
+          state.leaderboard.push({ name, correct: state.correct });
+        }
+        state.leaderboard.sort((a, b) => b.correct - a.correct || a.name.localeCompare(b.name));
+        state.leaderboard = state.leaderboard.slice(0, 5);
+        saveLeaderboard();
+        renderLeaderboard();
+      }
+
+      function updateDifficultyOptions(preferred = Number(difficulty.value) || 4) {
+        const max = state.activeIntegerRods;
+        const selected = Math.min(Math.max(1, preferred), max);
+        difficulty.innerHTML = "";
+        for (let digits = 1; digits <= max; digits++) {
+          const option = document.createElement("option");
+          option.value = String(digits);
+          option.textContent = `${digits} digit${digits === 1 ? "" : "s"}`;
+          if (digits === selected) option.selected = true;
+          difficulty.appendChild(option);
+        }
+      }
+
+      function configureRods(activeIntegerRods, keepDifficulty = false) {
+        state.activeIntegerRods = activeIntegerRods;
+        state.rodCount = activeIntegerRods + decimalRods;
+        state.focusRod = activeIntegerRods - 1;
+        state.rods = blankRods();
+        state.renderRods = blankRods();
+        state.feedback = Array(state.rodCount).fill(null);
+        state.questionAnswered = false;
+        rodSelector.value = String(activeIntegerRods);
+        canvasWrap.style.minWidth = `${Math.max(560, state.rodCount * 66)}px`;
+        updateDifficultyOptions(keepDifficulty ? Number(difficulty.value) : Math.min(4, activeIntegerRods));
+      }
+
+      function randomTarget() {
+        const digits = Number(difficulty.value);
+        state.targetDigits = Array.from({ length: digits }, (_, index) => {
+          const min = index === 0 ? 1 : 0;
+          return Math.floor(Math.random() * (10 - min)) + min;
+        });
+      }
+
+      function newQuestion() {
+        randomTarget();
+        state.feedback = Array(state.rodCount).fill(null);
+        state.questionAnswered = false;
+        setMessage("Ready", null);
+        animateTo(blankRods(), 360, false);
+        state.moves = 0;
+        resetTimer();
+        updateDisplays();
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function calculateMetrics() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const pad = Math.max(22, Math.min(w, h) * .06);
+        const top = pad;
+        const bottom = h - pad;
+        const deckY = top + (bottom - top) * .36;
+        const rodTop = top + 18;
+        const rodBottom = bottom - 20;
+        const innerW = w - pad * 2;
+        const gap = innerW / (state.rodCount + 1);
+        const beadW = Math.min(gap * .68, 82);
+        const beadH = Math.min((rodBottom - rodTop) * .105, 39);
+        const upperActiveY = deckY - beadH * .72;
+        const upperRestY = rodTop + beadH * 1.05;
+        const lowerActiveStart = deckY + beadH * .72;
+        const lowerRestStart = rodBottom - beadH * 3.6;
+        const lowerGap = beadH * 1.08;
+        return { w, h, pad, top, bottom, deckY, rodTop, rodBottom, gap, beadW, beadH, upperActiveY, upperRestY, lowerActiveStart, lowerRestStart, lowerGap };
+      }
+
+      function rodX(index) {
+        return metrics.pad + metrics.gap * (index + 1);
+      }
+
+      function upperYForValue(active) {
+        return active ? metrics.upperActiveY : metrics.upperRestY;
+      }
+
+      function upperY(rod) {
+        return upperYForValue(rod.upper);
+      }
+
+      function lowerYForCount(count, beadIndex) {
+        const isActive = beadIndex < count;
+        const order = isActive ? beadIndex : beadIndex - count;
+        return (isActive ? metrics.lowerActiveStart : metrics.lowerRestStart) + order * metrics.lowerGap;
+      }
+
+      function lowerY(rod, beadIndex) {
+        const isActive = rod.lower[beadIndex];
+        // Each bead has a fixed position based on its index
+        // Active beads occupy spaces 1-4, rest beads occupy spaces 3-6
+        return (isActive ? metrics.lowerActiveStart : metrics.lowerRestStart) + beadIndex * metrics.lowerGap;
+      }
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawBead(x, y, w, h, active) {
+        const grad = ctx.createLinearGradient(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+        grad.addColorStop(0, active ? "#f4c06b" : "#d99849");
+        grad.addColorStop(.42, active ? "#b8672c" : "#9f5728");
+        grad.addColorStop(1, active ? "#673016" : "#502614");
+        ctx.save();
+        ctx.shadowColor = "rgba(45, 24, 10, .28)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 4;
+        drawRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.globalAlpha = .52;
+        drawRoundedRect(x - w * .32, y - h * .28, w * .42, h * .22, h * .11);
+        ctx.fillStyle = "#ffe3a6";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function draw() {
+        metrics = calculateMetrics();
+        ctx.clearRect(0, 0, metrics.w, metrics.h);
+
+        const bg = ctx.createLinearGradient(0, 0, metrics.w, metrics.h);
+        bg.addColorStop(0, "#f5dfbc");
+        bg.addColorStop(.55, "#dfbf8b");
+        bg.addColorStop(1, "#c99257");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, metrics.w, metrics.h);
+
+        ctx.save();
+        ctx.globalAlpha = .18;
+        ctx.strokeStyle = "#7b431f";
+        ctx.lineWidth = 1;
+        for (let x = -40; x < metrics.w + 60; x += 28) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.bezierCurveTo(x + 34, metrics.h * .24, x - 24, metrics.h * .58, x + 18, metrics.h);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "rgba(60, 31, 13, .23)";
+        ctx.fillRect(metrics.pad * .55, metrics.deckY - 9, metrics.w - metrics.pad * 1.1, 18);
+        const railGrad = ctx.createLinearGradient(0, metrics.deckY - 13, 0, metrics.deckY + 13);
+        railGrad.addColorStop(0, "#6a3519");
+        railGrad.addColorStop(.5, "#a7612d");
+        railGrad.addColorStop(1, "#47210f");
+        ctx.fillStyle = railGrad;
+        drawRoundedRect(metrics.pad * .45, metrics.deckY - 11, metrics.w - metrics.pad * .9, 22, 6);
+        ctx.fill();
+
+        for (let i = 0; i < state.rodCount; i++) {
+          const x = rodX(i);
+          const isDecimalRod = i >= state.activeIntegerRods;
+          const feedback = state.feedback[i];
+          if (feedback) {
+            ctx.save();
+            ctx.globalAlpha = feedback === "correct" ? .17 : .20;
+            ctx.fillStyle = feedback === "correct" ? "#167a45" : "#b13a32";
+            drawRoundedRect(x - metrics.gap * .38, metrics.rodTop - 10, metrics.gap * .76, metrics.rodBottom - metrics.rodTop + 20, 10);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          if (i === state.focusRod) {
+            ctx.save();
+            ctx.globalAlpha = .22;
+            ctx.fillStyle = "#216869";
+            drawRoundedRect(x - metrics.gap * .38, metrics.rodTop - 10, metrics.gap * .76, metrics.rodBottom - metrics.rodTop + 20, 10);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const rodGrad = ctx.createLinearGradient(x - 3, 0, x + 3, 0);
+          rodGrad.addColorStop(0, isDecimalRod ? "#6f6a62" : "#50311d");
+          rodGrad.addColorStop(.5, isDecimalRod ? "#d8d0c2" : "#f1c783");
+          rodGrad.addColorStop(1, isDecimalRod ? "#4f4a43" : "#3c2112");
+          ctx.strokeStyle = rodGrad;
+          ctx.lineWidth = Math.max(5, metrics.beadW * .08);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(x, metrics.rodTop);
+          ctx.lineTo(x, metrics.rodBottom);
+          ctx.stroke();
+
+          if (!isDecimalRod && (state.activeIntegerRods - 1 - i) % 3 === 0) {
+            ctx.save();
+            ctx.fillStyle = "#fffaf1";
+            ctx.strokeStyle = "rgba(61, 35, 17, .45)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(x, metrics.deckY, Math.max(3.5, metrics.beadW * .13), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const rod = state.renderRods[i];
+          const anim = state.animation;
+          let upperPosition = upperY(rod);
+          let upperActive = rod.upper;
+          if (anim) {
+            const startY = upperYForValue(anim.start[i].upper);
+            const endY = upperYForValue(anim.end[i].upper);
+            upperPosition = startY + (endY - startY) * anim.progress;
+            upperActive = anim.end[i].upper;
+          }
+          drawBead(x, upperPosition, metrics.beadW, metrics.beadH, upperActive);
+          for (let b = 0; b < 4; b++) {
+
+    let beadActive = rod.lower[b];
+    let beadY = lowerY(rod, b);
+
+    if (anim) {
+
+        const startActive = anim.start[i].lower[b];
+        const endActive   = anim.end[i].lower[b];
+
+        // Each bead has fixed positions based on its index
+        const startY = startActive
+            ? metrics.lowerActiveStart + b * metrics.lowerGap
+            : metrics.lowerRestStart + b * metrics.lowerGap;
+
+        const endY = endActive
+            ? metrics.lowerActiveStart + b * metrics.lowerGap
+            : metrics.lowerRestStart + b * metrics.lowerGap;
+
+        beadY = startY + (endY - startY) * anim.progress;
+        beadActive = endActive;
+    }
+
+    drawBead(
+        x,
+        beadY,
+        metrics.beadW,
+        metrics.beadH,
+        beadActive
+    );
+}
+
+          if (isDecimalRod) {
+            ctx.fillStyle = "rgba(32, 23, 17, .55)";
+            ctx.font = `800 ${Math.max(11, metrics.beadH * .34)}px system-ui, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("dec", x, metrics.bottom - 4);
+          } else if (state.showNumbers) {
+            const digit =
+    (state.rods[i].upper ? 5 : 0) +
+    state.rods[i].lower.filter(Boolean).length;
+            ctx.fillStyle = "rgba(32, 23, 17, .76)";
+            ctx.font = `800 ${Math.max(16, metrics.beadH * .52)}px system-ui, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(digit), x, metrics.bottom - 4);
+          }
+        }
+      }
+
+      function setRodsFromSnapshot(snapshot) {
+
+    state.rods = snapshot.map(r => ({
+        upper: r.upper,
+        lower: [...r.lower],
+        lowerCursor: typeof r.lowerCursor === "number" ? r.lowerCursor : 0
+    }));
+
+    state.renderRods = snapshot.map(r => ({
+        upper: r.upper,
+        lower: [...r.lower],
+        lowerCursor: typeof r.lowerCursor === "number" ? r.lowerCursor : 0
+    }));
+}
+
+      function animateTo(targetRods, duration = 260, countMove = true) {
+        const start = state.rods.map(rod => ({ upper: Boolean(rod.upper), lower: [...rod.lower], lowerCursor: rod.lowerCursor || 0 }));
+        const end = targetRods.map(rod => ({ upper: Boolean(rod.upper), lower: [...rod.lower], lowerCursor: rod.lowerCursor || 0 }));
+        const started = performance.now();
+        state.animating = true;
+        state.animation = { start, end, progress: 0 };
+        state.rods = targetRods.map(rod => ({ upper: rod.upper, lower: rod.lower, lowerCursor: typeof rod.lowerCursor === "number" ? rod.lowerCursor : 0 }));
+        if (countMove) {
+          startTimerIfNeeded();
+          state.moves += 1;
+          state.feedback = Array(state.rodCount).fill(null);
+          setMessage("Working...", null);
+          playClick();
+        }
+        updateDisplays();
+
+        function frame(now) {
+          const t = Math.min(1, (now - started) / duration);
+          const e = easeInOutCubic(t);
+          state.animation.progress = e;
+          draw();
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            state.animating = false;
+            state.animation = null;
+            setRodsFromSnapshot(targetRods);
+            updateDisplays();
+            draw();
+          }
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      function resetBoard() {
+        state.feedback = Array(state.rodCount).fill(null);
+        state.moves = 0;
+        state.questionAnswered = false;
+        setMessage("Reset", null);
+        resetTimer();
+        animateTo(blankRods(), 420, false);
+        updateDisplays();
+      }
+
+      function hitTest(clientX, clientY) {
+        if (!metrics) metrics = calculateMetrics();
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        let rodIndex = -1;
+        let best = Infinity;
+        for (let i = 0; i < state.rodCount; i++) {
+          const distance = Math.abs(x - rodX(i));
+          if (distance < best) {
+            best = distance;
+            rodIndex = i;
+          }
+        }
+        if (best > metrics.gap * .42 || rodIndex >= state.activeIntegerRods) return null;
+        if (y < metrics.deckY) return { rodIndex, section: "upper" };
+        return { rodIndex, section: "lower", y };
+      }
+
+      function cloneRod(rod) {
+        return {
+          upper: rod.upper,
+          lower: [...rod.lower],
+          lowerCursor: typeof rod.lowerCursor === "number" ? rod.lowerCursor : 0
+        };
+      }
+
+      function moveLowerBeadForRod(rodIndex) {
+        const next = state.rods.map(rod => cloneRod(rod));
+        const rod = next[rodIndex];
+        const cursor = typeof rod.lowerCursor === "number" ? rod.lowerCursor : 0;
+
+        if (cursor < 4) {
+          rod.lower[cursor] = true;
+          rod.lowerCursor = cursor + 1;
+        } else {
+          const downIndex = 7 - cursor;
+          rod.lower[downIndex] = false;
+          rod.lowerCursor = cursor + 1 > 7 ? 0 : cursor + 1;
+        }
+
+        animateTo(next, 210, true);
+      }
+
+      function handleCanvasPointer(event) {
+        if (state.animating) return;
+        const hit = hitTest(event.clientX, event.clientY);
+        if (!hit) return;
+        state.focusRod = hit.rodIndex;
+        const next = state.rods.map(rod => cloneRod(rod));
+        const rod = next[hit.rodIndex];
+        if (hit.section === "upper") {
+          rod.upper = !rod.upper;
+          animateTo(next, 210, true);
+        } else {
+          moveLowerBeadForRod(hit.rodIndex);
+        }
+      }
+
+      function checkAnswer() {
+        if (state.questionAnswered) return;
+
+        const currentDigits = digitsFromRods();
+        const targetDigits = visibleTargetDigits();
+        const practiceStart = state.activeIntegerRods - Number(difficulty.value);
+        state.feedback = currentDigits.map((digit, index) => {
+          if (index < practiceStart) return digit === 0 ? null : "wrong";
+          return digit === targetDigits[index] ? "correct" : "wrong";
+        });
+
+        state.questionAnswered = true;
+
+        if (displayDigits(currentDigits) === displayDigits(targetDigits)) {
+          state.correct += 1;
+          setMessage("Correct!", "good");
+          recordCorrectAnswer();
+          launchCelebration();
+        } else {
+          state.wrong += 1;
+          setMessage("Try Again!", "bad");
+        }
+        updateDisplays();
+        draw();
+      }
+
+      function launchCelebration() {
+        celebration.innerHTML = "";
+        const colors = ["#167a45", "#f0b83d", "#216869", "#d9594c", "#ffffff"];
+        for (let i = 0; i < 26; i++) {
+          const spark = document.createElement("i");
+          spark.className = "spark";
+          spark.style.left = `${35 + Math.random() * 30}%`;
+          spark.style.top = `${34 + Math.random() * 28}%`;
+          spark.style.background = colors[i % colors.length];
+          spark.style.setProperty("--x", `${(Math.random() - .5) * 440}px`);
+          spark.style.setProperty("--y", `${(Math.random() - .72) * 320}px`);
+          spark.style.animationDelay = `${Math.random() * .16}s`;
+          celebration.appendChild(spark);
+        }
+        window.setTimeout(() => {
+          celebration.innerHTML = "";
+        }, 1200);
+      }
+
+      function clampFocus() {
+        state.focusRod = Math.max(0, Math.min(state.activeIntegerRods - 1, state.focusRod));
+      }
+
+      function focusRod(step) {
+        if (state.animating) return;
+        clampFocus();
+        state.focusRod = (state.focusRod + step + state.activeIntegerRods) % state.activeIntegerRods;
+        updateDisplays();
+        draw();
+      }
+
+      function toggleFocusedUpperBead() {
+        if (state.animating) return;
+        const next = state.rods.map(rod => cloneRod(rod));
+        const rod = next[state.focusRod];
+        rod.upper = !rod.upper;
+        animateTo(next, 210, true);
+      }
+
+      function moveFocusedLowerBead() {
+        if (state.animating) return;
+        moveLowerBeadForRod(state.focusRod);
+      }
+
+      function setTeacherMode(isTeacher) {
+        state.teacherMode = isTeacher;
+        updateDisplays();
+        draw();
+      }
+
+      canvas.addEventListener("pointerdown", handleCanvasPointer);
+      nameForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = nameInput.value.trim() || "Guest";
+        state.player = name;
+        try {
+          localStorage.setItem(storageKeys.player, name);
+        } catch (error) {
+          // Practice can continue without local storage.
+        }
+        nameModal.classList.remove("open");
+        updateDisplays();
+      });
+      resetBtn.addEventListener("click", resetBoard);
+      randomBtn.addEventListener("click", () => {
+        randomTarget();
+        state.feedback = Array(state.rodCount).fill(null);
+        state.questionAnswered = false;
+        setMessage("New target", null);
+        updateDisplays();
+        draw();
+      });
+      newBtn.addEventListener("click", newQuestion);
+      checkBtn.addEventListener("click", checkAnswer);
+      difficulty.addEventListener("change", newQuestion);
+      rodSelector.addEventListener("change", () => {
+        configureRods(Number(rodSelector.value), false);
+        newQuestion();
+      });
+      numbersToggle.addEventListener("click", () => {
+        state.showNumbers = !state.showNumbers;
+        updateDisplays();
+        draw();
+      });
+      soundToggle.addEventListener("click", () => {
+        state.sound = !state.sound;
+        updateDisplays();
+      });
+      studentMode.addEventListener("click", () => setTeacherMode(false));
+      teacherMode.addEventListener("click", () => setTeacherMode(true));
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("keydown", event => {
+        if (event.target && ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
+        const key = event.key.toLowerCase();
+        if (key === "r") resetBoard();
+        if (key === "n") newQuestion();
+        if (key === "c") checkAnswer();
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          focusRod(-1);
+        }
+        if (event.key === "ArrowRight") {
+          event.preventDefault();
+          focusRod(1);
+        }
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          toggleFocusedUpperBead();
+        }
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          moveFocusedLowerBead();
+        }
+      });
+
+      loadProfile();
+      configureRods(4, false);
+      randomTarget();
+      updateDisplays();
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
